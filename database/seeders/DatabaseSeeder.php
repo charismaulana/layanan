@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\{Role, Region, MealType, MealLocation, WorkerStatus, Company,
-                Department, CutoffSetting, User, MealCard};
+                Department, CutoffSetting, User, MealCard, AppSetting};
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Roles (3 Simplified Roles: User, GS, Catering)
+        // ── 1. Roles (3 Role Utama: User, GS, Catering) ──
         $roles = [
             ['id' => 1, 'name' => 'User',     'slug' => 'user',     'description' => 'Pekerja / Pengguna Sistem'],
             ['id' => 2, 'name' => 'GS',       'slug' => 'gs',       'description' => 'General Services & Administrator Sistem'],
@@ -22,18 +22,22 @@ class DatabaseSeeder extends Seeder
             Role::updateOrCreate(['id' => $r['id']], $r);
         }
 
-        // 2. Regions
+        // ── 2. Wilayah Operasional Field Ramba (4 Wilayah) ──
         $regions = [
             ['name' => 'Ramba',       'slug' => 'ramba'],
             ['name' => 'Bentayan',    'slug' => 'bentayan'],
             ['name' => 'Mangunjaya',  'slug' => 'mangunjaya'],
-            ['name' => 'Kluang',      'slug' => 'kluang'],
+            ['name' => 'Keluang',     'slug' => 'keluang'],
         ];
         foreach ($regions as $r) {
-            Region::firstOrCreate(['slug' => $r['slug']], $r);
+            Region::updateOrCreate(['slug' => $r['slug']], [
+                'name'      => $r['name'],
+                'slug'      => $r['slug'],
+                'is_active' => true,
+            ]);
         }
 
-        // 3. MealTypes (4 Meals only: Breakfast, Lunch, Dinner, Supper)
+        // ── 3. Jenis Waktu Makan (4 Waktu Makan) ──
         $mealTypes = [
             ['name' => 'Breakfast', 'slug' => 'breakfast', 'sort_order' => 1, 'shift_only' => false],
             ['name' => 'Lunch',     'slug' => 'lunch',     'sort_order' => 2, 'shift_only' => false],
@@ -41,171 +45,159 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Supper',    'slug' => 'supper',    'sort_order' => 4, 'shift_only' => true],
         ];
         foreach ($mealTypes as $mt) {
-            MealType::firstOrCreate(['slug' => $mt['slug']], $mt);
+            MealType::updateOrCreate(['slug' => $mt['slug']], $mt);
         }
 
-        // 4. MealLocations per region
-        $ramba = Region::where('slug', 'ramba')->first();
-        $locations = ['Mess Hall Staff', 'Mess Hall Nonstaff', 'Kantor', 'SP'];
-        foreach ($locations as $i => $locName) {
-            MealLocation::firstOrCreate(
-                ['region_id' => $ramba->id, 'name' => $locName],
-                ['slug' => Str::slug($locName), 'is_active' => true]
-            );
-        }
-        // Basic locations for other regions
-        foreach (['bentayan', 'mangunjaya', 'kluang'] as $slug) {
-            $region = Region::where('slug', $slug)->first();
-            MealLocation::firstOrCreate(
-                ['region_id' => $region->id, 'name' => 'Mess Hall'],
-                ['slug' => 'mess-hall', 'is_active' => true]
-            );
-            MealLocation::firstOrCreate(
-                ['region_id' => $region->id, 'name' => 'Kantor'],
-                ['slug' => 'kantor', 'is_active' => true]
-            );
-        }
+        // ── 4. Lokasi Mess Hall & Titik Pengantaran per Wilayah ──
+        $regionModels = Region::all()->keyBy('slug');
 
-        // 5. WorkerStatuses
-        foreach (['Pekerja', 'TA', 'TKJP', 'Sub Contractor', 'Visitor'] as $ws) {
-            WorkerStatus::firstOrCreate(['name' => $ws], ['slug' => Str::slug($ws)]);
-        }
-
-        // 6. Company & Department
-        $pertamina = Company::firstOrCreate(['code' => 'PEP'], ['name' => 'PT Pertamina EP', 'is_active' => true]);
-        
-        $officialDepts = [
-            'GS', 'ICT', 'SCM', 'HSSE', 'HSSE-SECURITY', 'PO', 'RAM',
-            'WS', 'WS-Rig01', 'WS-Rig02', 'WS-Rig03', 'WS-Rig06',
-            'FM', 'Relation', 'PE', 'Land Ops', 'OP', 'CID', 'Others'
+        $regionLocations = [
+            'ramba' => [
+                ['name' => 'Mess Hall Staff Ramba',        'is_active' => true],
+                ['name' => 'Mess Hall Nonstaff Ramba',     'is_active' => true],
+                ['name' => 'Kantor Main Office Ramba',     'is_active' => true],
+                ['name' => 'SP Central Ramba',             'is_active' => true],
+                ['name' => 'Pos Security Main Office Ramba','is_active' => true],
+            ],
+            'bentayan' => [
+                ['name' => 'Mess Hall Bentayan',           'is_active' => true],
+                ['name' => 'Kantor Bentayan',              'is_active' => true],
+                ['name' => 'SP Bentayan',                  'is_active' => true],
+                ['name' => 'Pos Security Bentayan',        'is_active' => true],
+            ],
+            'mangunjaya' => [
+                ['name' => 'Mess Hall Mangunjaya',         'is_active' => true],
+                ['name' => 'Kantor Mangunjaya',            'is_active' => true],
+                ['name' => 'SP Mangunjaya',                'is_active' => true],
+                ['name' => 'Pos Security Mangunjaya',      'is_active' => true],
+            ],
+            'keluang' => [
+                ['name' => 'Mess Hall Keluang',            'is_active' => true],
+                ['name' => 'Kantor Keluang',               'is_active' => true],
+                ['name' => 'SP Keluang',                   'is_active' => true],
+                ['name' => 'Pos Security Keluang',         'is_active' => true],
+            ],
         ];
-        $firstDept = null;
-        foreach ($officialDepts as $deptName) {
-            $d = Department::firstOrCreate(
-                ['name' => $deptName],
-                ['code' => strtoupper(Str::slug($deptName)), 'is_active' => true]
-            );
-            if (!$firstDept) $firstDept = $d;
-        }
-        $deptGS = Department::where('name', 'GS')->first() ?? $firstDept;
 
-        // 7. Cutoff Setting
-        CutoffSetting::firstOrCreate(['name' => 'default'], [
+        foreach ($regionLocations as $regSlug => $locs) {
+            $reg = $regionModels->get($regSlug);
+            if (!$reg) continue;
+            foreach ($locs as $l) {
+                MealLocation::updateOrCreate(
+                    ['region_id' => $reg->id, 'name' => $l['name']],
+                    ['slug' => Str::slug($l['name']), 'is_active' => $l['is_active']]
+                );
+            }
+        }
+
+        // ── 5. Status Hubungan Kerja (Worker Status) ──
+        $workerStatuses = ['Pekerja', 'TA', 'TKJP', 'Sub Contractor', 'Visitor'];
+        foreach ($workerStatuses as $ws) {
+            WorkerStatus::updateOrCreate(['slug' => Str::slug($ws)], ['name' => $ws]);
+        }
+
+        // ── 6. Perusahaan & Fungsi / Departemen Kerja Resmi Field Ramba ──
+        $pertamina = Company::updateOrCreate(['code' => 'PEP'], [
+            'name'      => 'PT Pertamina EP',
+            'is_active' => true,
+        ]);
+
+        $officialFungsi = [
+            'GS'            => 'General Services',
+            'HSSE'          => 'Health, Safety, Security & Environment',
+            'HSSE-SECURITY' => 'Security Field Ramba',
+            'PO'            => 'Production Operation',
+            'RAM'           => 'Reliability, Availability & Maintainability',
+            'WS'            => 'Well Intervention & Workover Services',
+            'WS-Rig01'      => 'Well Intervention Rig 01',
+            'WS-Rig02'      => 'Well Intervention Rig 02',
+            'WS-Rig03'      => 'Well Intervention Rig 03',
+            'WS-Rig06'      => 'Well Intervention Rig 06',
+            'FM'            => 'Facility Maintenance',
+            'SCM'           => 'Supply Chain Management',
+            'ICT'           => 'Information & Communication Technology',
+            'Relation'      => 'Legal & Relations',
+            'PE'            => 'Petroleum Engineering',
+            'Land Ops'      => 'Land Operation',
+            'CID'           => 'Community Involvement & Development',
+            'Others'        => 'Lain-lain / Fungsi Pendukung',
+        ];
+
+        $deptGS = null;
+        foreach ($officialFungsi as $code => $fullName) {
+            $d = Department::updateOrCreate(
+                ['name' => $code],
+                ['code' => strtoupper(Str::slug($code)), 'is_active' => true]
+            );
+            if ($code === 'GS') {
+                $deptGS = $d;
+            }
+        }
+
+        // ── 7. Pengaturan Cut-off Sistem (H-1 Pukul 19:00 WIB) ──
+        CutoffSetting::updateOrCreate(['name' => 'default'], [
             'cutoff_days_before' => 1,
             'cutoff_time'        => '19:00:00',
             'timezone'           => 'Asia/Jakarta',
             'is_active'          => true,
         ]);
 
-        // 8. Demo Users
-        $ramba = Region::where('slug', 'ramba')->first();
-        $pepRole   = Role::where('slug', 'pep')->first();
-        $pekerja   = WorkerStatus::where('name', 'Pekerja')->first();
+        // ── 8. Pengaturan Default Tanda Tangan PDF Manifest ──
+        AppSetting::set('catering_vendor_name', 'PT Brylian Indah');
+        AppSetting::set('gs_officer_name', 'Dedy B / Marnita / Charis M');
+        AppSetting::set('gs_officer_title', 'Jr. Officer Facilities Ramba');
 
-        $demoUsers = [
-            [
-                'name'             => 'System Administrator',
-                'email'            => 'sysadmin@ramba.pertamina.com',
-                'nomor_pegawai'    => 'SA001',
-                'role_slug'        => 'system-admin',
-                'is_shift'         => false,
-                'department_id'    => $deptGS->id,
-            ],
-            [
-                'name'             => 'Ahmad GS',
-                'email'            => 'gs@ramba.pertamina.com',
-                'nomor_pegawai'    => 'GS001',
-                'role_slug'        => 'gs',
-                'is_shift'         => false,
-                'department_id'    => $deptGS->id,
-            ],
-            [
-                'name'             => 'Budi Santoso',
-                'email'            => 'pep@ramba.pertamina.com',
-                'nomor_pegawai'    => 'PEP001',
-                'role_slug'        => 'pep',
-                'is_shift'         => false,
-                'department_id'    => $deptProd->id,
-            ],
-            [
-                'name'             => 'Candra Shift',
-                'email'            => 'pep.shift@ramba.pertamina.com',
-                'nomor_pegawai'    => 'PEP002',
-                'role_slug'        => 'pep',
-                'is_shift'         => true,
-                'department_id'    => $deptProd->id,
-            ],
-            [
-                'name'             => 'Dewi Admin Dept',
-                'email'            => 'admindept@ramba.pertamina.com',
-                'nomor_pegawai'    => 'ADM001',
-                'role_slug'        => 'admin-departemen',
-                'is_shift'         => false,
-                'department_id'    => $deptProd->id,
-            ],
-            [
-                'name'             => 'Eka Catering',
-                'email'            => 'catering@ramba.pertamina.com',
-                'nomor_pegawai'    => 'CAT001',
-                'role_slug'        => 'catering',
-                'is_shift'         => false,
-                'department_id'    => null,
-            ],
-            [
-                'name'             => 'Fauzi Management',
-                'email'            => 'management@ramba.pertamina.com',
-                'nomor_pegawai'    => 'MGT001',
-                'role_slug'        => 'management',
-                'is_shift'         => false,
-                'department_id'    => $deptProd->id,
-            ],
-            [
-                'name'             => 'Galih Kontraktor',
-                'email'            => 'kontraktor@ramba.pertamina.com',
-                'nomor_pegawai'    => null,
-                'role_slug'        => 'kontraktor',
-                'is_shift'         => false,
-                'department_id'    => null,
-                'registration_status' => 'active', // seeded as approved
-            ],
-        ];
+        // ── 9. Akun Pengguna Utama: 1 AKUN ROLE GS ──
+        $rambaRegion = Region::where('slug', 'ramba')->first();
+        $messHallStaff = MealLocation::where('name', 'Mess Hall Staff Ramba')->first();
+        $roleGS = Role::where('slug', 'gs')->first();
+        $statusPekerja = WorkerStatus::where('name', 'Pekerja')->first();
 
-        foreach ($demoUsers as $du) {
-            $role = Role::where('slug', $du['role_slug'])->first();
-            $user = User::firstOrCreate(
-                ['email' => $du['email']],
-                [
-                    'name'                => $du['name'],
-                    'nomor_pegawai'       => $du['nomor_pegawai'],
-                    'password'            => Hash::make('password'),
-                    'must_change_password'=> false,
-                    'role_id'             => $role->id,
-                    'company_id'          => $pertamina->id,
-                    'department_id'       => $du['department_id'],
-                    'worker_status_id'    => $pekerja->id,
-                    'homebase_region_id'  => $ramba->id,
-                    'is_shift'            => $du['is_shift'],
-                    'is_active'           => true,
-                    'registration_status' => $du['registration_status'] ?? 'active',
-                ]
-            );
+        $gsUser = User::updateOrCreate(
+            ['email' => 'gs@ramba.pertamina.com'],
+            [
+                'name'                 => 'General Services Ramba',
+                'nomor_pegawai'        => 'GS-001',
+                'password'             => Hash::make('password'),
+                'must_change_password' => false,
+                'role_id'              => $roleGS->id,
+                'company_id'           => $pertamina->id,
+                'department_id'        => $deptGS?->id,
+                'worker_status_id'     => $statusPekerja?->id,
+                'homebase_region_id'   => $rambaRegion?->id,
+                'meal_location_id'     => $messHallStaff?->id,
+                'is_shift'             => false,
+                'is_active'            => true,
+                'registration_status'  => 'active',
+            ]
+        );
 
-            // Create meal card for each user
-            if (!$user->mealCard) {
-                MealCard::create([
-                    'user_id'   => $user->id,
-                    'token'     => MealCard::generateToken(),
-                    'is_active' => true,
-                ]);
-            }
+        // Buat kartu makan aktif untuk akun GS
+        if (!$gsUser->mealCard) {
+            MealCard::create([
+                'user_id'   => $gsUser->id,
+                'token'     => MealCard::generateToken(),
+                'is_active' => true,
+            ]);
         }
 
-        $this->command->info('✅ Seeder selesai! Demo users dibuat.');
+        $this->command->info('====================================================');
+        $this->command->info('✅ SEEDER BERHASIL DIJALANKAN DENGAN BERSIH & LENGKAP');
+        $this->command->info('====================================================');
+        $this->command->info('1 Akun Akses Utama (Role GS):');
         $this->command->table(
-            ['Role', 'Email', 'Password'],
-            collect($demoUsers)->map(fn($u) => [
-                $u['role_slug'], $u['email'], 'password'
-            ])->toArray()
+            ['Nama', 'Email', 'Password', 'Role', 'Wilayah', 'Fungsi'],
+            [[
+                $gsUser->name,
+                $gsUser->email,
+                'password',
+                $roleGS->name,
+                $rambaRegion->name,
+                $deptGS?->name ?? 'GS',
+            ]]
         );
+        $this->command->info('Wilayah: Ramba, Bentayan, Mangunjaya, Keluang');
+        $this->command->info('Mess Hall & Titik Pengantaran: Lengkap per 4 wilayah');
+        $this->command->info('Fungsi / Departemen: 18 Fungsi resmi Field Ramba');
     }
 }
